@@ -5,6 +5,7 @@ import { getServerI18n } from '@/lib/i18n/server'
 import { cardClass } from '@/components/ui/Card'
 import Button from '@/components/ui/Button'
 import { decide } from './actions'
+import { MCP_CATALOG, MCP_LIMITS } from '@/lib/mcp/catalog'
 
 const TEXT = {
   zh: {
@@ -18,6 +19,8 @@ const TEXT = {
     deny: '拒絕',
     invalid: '這個授權請求無效或已過期，請回到 AI 應用重新連接。',
     failed: '授權沒有完成，請回到 AI 應用重新連接。',
+    tryTitle: '連上之後，你可以在 AI 裡這樣問',
+    tryMore: '之後隨時問 AI「你能做什麼？」，就會再看到這份說明。',
   },
   en: {
     title: 'Authorize AI app',
@@ -30,6 +33,8 @@ const TEXT = {
     deny: 'Deny',
     invalid: 'This request is invalid or has expired. Please reconnect from the AI app.',
     failed: 'Authorization did not complete. Please reconnect from the AI app.',
+    tryTitle: 'Once connected, try asking your AI',
+    tryMore: 'Ask "What can you do?" anytime to see this guide again.',
   },
 }
 
@@ -40,7 +45,8 @@ interface Props {
 export default async function ConsentPage({ searchParams }: Props) {
   const { authorization_id: authorizationId, error: failed } = await searchParams
   const [user, supabase, { locale }] = await Promise.all([getUser(), createClient(), getServerI18n()])
-  const text = locale === 'en' ? TEXT.en : TEXT.zh
+  const lang = locale === 'en' ? 'en' : 'zh'
+  const text = TEXT[lang]
 
   if (!user) {
     const next = `/oauth/consent?authorization_id=${encodeURIComponent(authorizationId ?? '')}`
@@ -73,6 +79,20 @@ export default async function ConsentPage({ searchParams }: Props) {
             <p className="text-sm text-gray-700">{text.canRead}</p>
             <p className="text-sm text-gray-700">{text.noWrite}</p>
             <p className="text-xs text-gray-500">{text.warn}</p>
+            {/* 連上那一刻使用者唯一會看到的畫面，所以使用說明放在這裡。內容跟 get_started 工具同一份 */}
+            <details open className="rounded-xl bg-black/5 px-3 py-2 text-sm text-gray-700">
+              <summary className="cursor-pointer font-medium min-h-11 flex items-center">{text.tryTitle}</summary>
+              <ul className="mt-1 mb-2 space-y-2">
+                {MCP_CATALOG.map(item => (
+                  <li key={item.title.zh}>
+                    <span className="font-medium">{item.title[lang]}</span>
+                    <span className="block text-gray-500">{item.examples[lang][0]}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-xs text-gray-500">{MCP_LIMITS[lang]}</p>
+              <p className="text-xs text-gray-500 mt-1">{text.tryMore}</p>
+            </details>
             <form action={decide} className="space-y-2">
               <input type="hidden" name="authorization_id" value={data.authorization_id} />
               <Button type="submit" name="decision" value="allow" size="md" className="w-full">

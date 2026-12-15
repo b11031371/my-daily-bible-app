@@ -3,6 +3,7 @@ import OpenAI from 'openai'
 import { GoogleGenerativeAI, FunctionCallingMode, SchemaType, type FunctionDeclaration } from '@google/generative-ai'
 import { createClient, getUser } from '@/lib/supabase/server'
 import { withRetry } from '@/lib/ai'
+import { searchReflections, type ReflectionSearchArgs } from '@/lib/queries/reflections'
 
 function buildSystemInstruction(today: string, displayName: string | null, uiLangName: string) {
   const userLine = displayName
@@ -82,58 +83,9 @@ const GEMINI_SEARCH_TOOL: FunctionDeclaration = {
 }
 
 // ── shared ────────────────────────────────────────────────────────────────────
-function clamp(n: number, min: number, max: number) {
-  return Math.min(Math.max(n, min), max)
-}
-
-interface SearchArgs {
-  month?: string
-  user_name?: string
-  bible_book?: string
-  keyword?: string
-  limit?: number
-}
-
-async function executeSearchReflections(args: SearchArgs) {
-  const supabase = await createClient()
-  const limit = clamp(args.limit ?? 10, 1, 30)
-  const hasUserName = !!args.user_name?.trim()
-  const selectStr = hasUserName
-    ? 'note_date, content, bible_range, is_anonymous, created_at, profiles!inner(display_name)'
-    : 'note_date, content, bible_range, is_anonymous, created_at, profiles(display_name)'
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let query = (supabase as any)
-    .from('reflection_feed')
-    .select(selectStr)
-    .order('created_at', { ascending: false })
-    .limit(limit)
-
-  if (args.month) {
-    const [y, m] = args.month.split('-').map(Number)
-    query = query.gte('note_date', `${args.month}-01`).lt('note_date', new Date(Date.UTC(y, m, 1)).toISOString().split('T')[0])
-  }
-  if (args.bible_book) query = query.ilike('bible_range', `%${args.bible_book}%`)
-  if (args.keyword)    query = query.ilike('content', `%${args.keyword}%`)
-  if (hasUserName)     query = query.eq('is_anonymous', false).ilike('profiles.display_name', `%${args.user_name}%`)
-
-  const { data, error } = await query
-  if (error) return { total: 0, results: [], error: error.message }
-
-  const rows = (data ?? []) as Array<{
-    note_date: string; content: string; bible_range: string | null
-    is_anonymous: boolean; profiles: { display_name: string } | null
-  }>
-
-  return {
-    total: rows.length,
-    results: rows.map(row => ({
-      date: row.note_date,
-      bible_range: row.bible_range ?? null,
-      author: row.is_anonymous ? '匿名' : (row.profiles?.display_name ?? '使用者'),
-      content: row.content.length > 400 ? row.content.slice(0, 400) + '…' : row.content,
-    })),
-  }
+// 查詢邏輯在 src/lib/queries/reflections.ts，跟 MCP 共用
+async function executeSearchReflections(args: ReflectionSearchArgs) {
+  return searchReflections(await createClient(), args)
 }
 
 
@@ -152,7 +104,7 @@ async function callOpenAI(apiKey: string, query: string, systemInstruction: stri
   const toolCall = assistantMsg.tool_calls?.[0]
   if (!toolCall || toolCall.type !== 'function') return assistantMsg.content ?? ''
 
-  const toolResult = await executeSearchReflections(JSON.parse(toolCall.function.arguments) as SearchArgs)
+  const toolResult = await executeSearchReflections(JSON.parse(toolCall.function.arguments) as ReflectionSearchArgs)
   const response2 = await withRetry(() =>
     openai.chat.completions.create({
       model: 'gpt-4o-mini',
@@ -183,7 +135,7 @@ async function callGemini(apiKey: string, query: string, systemInstruction: stri
   if (!fnCall?.functionCall) return result1.response.text()
 
   const { name, args } = fnCall.functionCall
-  const toolResult = await executeSearchReflections(args as SearchArgs)
+  const toolResult = await executeSearchReflections(args as ReflectionSearchArgs)
   const result2 = await withRetry(() =>
     chat.sendMessage([{ functionResponse: { name, response: toolResult } }])
   )
