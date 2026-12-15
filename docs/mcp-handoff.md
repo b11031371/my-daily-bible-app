@@ -20,7 +20,7 @@
 | 0、1 | 環境、最小 MCP server | 完成 |
 | 2 | 心得讀取權限(028、029、030) | 完成,已上線 |
 | 3 | OAuth 登入授權(031) | 完成,已上線,`whoami` 實測成功 |
-| 4 | 唯讀工具 | **下一步,尚未開始** |
+| 4 | 唯讀工具 | 程式完成(分支 `feature/mcp-readonly-tools`),**待正式站實測** |
 | 5 | 寫入工具、勾選同意、設定頁 | 未開始 |
 
 已合併的 PR:#16(步驟 2)、#17(步驟 3)。
@@ -29,7 +29,10 @@
 
 - 網址:`https://my-daily-bible-app.vercel.app/api/mcp`(無狀態 Streamable HTTP)
 - 套件:`mcp-handler`、`@modelcontextprotocol/server`、`zod`
-- 目前只有一個工具 `whoami`:回傳「目前登入:顯示名稱」,不回 user_id。
+- 工具:`whoami`、`get_today`、`get_note`、`list_note_dates`、`get_my_progress`、`get_my_reflections`、`search_reflections`(步驟 4,都唯讀,不回 user_id),以及 `get_my_journey`(我的屬靈旅程)。
+- Prompt:`quiz_me`(考考我)。Prompt 是用戶端選單上的劇本,回傳的文字會當成使用者的第一句話。
+- AI 相關功能的原則:分析由使用者那端的 AI 完成,伺服器只給資料和劇本,不呼叫 Gemini/OpenAI,不增加費用。
+- 每個工具都經過 `src/lib/mcp/guard.ts` 的 `runTool`:檢查登入、速率限制(每人每分鐘 30 次,記憶體計數,多台機器各算各的)、`mcp_enabled` 開關,並記一行 log(不記使用者身分)。
 - 所有請求都要帶 token,否則回 401。
 - 授權:Supabase OAuth 2.1 Server(beta)。流程是 AI 用戶端 → Supabase → 本站 `/oauth/consent`(登入並按「允許」)→ 拿到 token。
 - 已用手機 Claude 與 Claude Code 實測連線成功。
@@ -38,7 +41,16 @@
 
 | 檔案 | 用途 |
 | --- | --- |
-| `src/app/api/mcp/route.ts` | MCP server 入口與工具定義(含給初學者的中文註解) |
+| `src/app/api/mcp/route.ts` | MCP server 入口、server instructions、`whoami` |
+| `src/lib/mcp/tools.ts` | 步驟 4 的唯讀工具 |
+| `src/lib/mcp/journey.ts` | `get_my_journey`:一段期間(最長 12 個月)的心得全文、每月讀經、徽章,描述裡寫好給 AI 的分析方式 |
+| `src/lib/mcp/prompts.ts` | `quiz_me`:把筆記放進劇本,AI 一題一題出題 |
+| `src/lib/mcp/catalog.ts` | 功能清單與「可以這樣問」例句。授權頁、`get_started` 工具、「使用說明」prompt 共用,**新增工具時要一起更新** |
+| `src/lib/mcp/help.ts` | `get_started` 工具與 `getting_started` prompt(純文字,不呼叫 AI) |
+| `src/lib/mcp/guard.ts` | `runTool`/`runPrompt`:登入、速率限制、總開關、log |
+| `src/lib/mcp/links.ts` | `appUrl()`:組 App 連結 |
+| `src/lib/queries/reflections.ts` | 心得查詢,網頁版 AI 搜尋與 MCP 共用 |
+| `src/lib/queries/notes.ts` | 筆記核准模式的可見規則、摘要/反思問題擷取 |
 | `src/lib/mcp/auth.ts` | `verifyToken`(驗證 token)、`createUserClient`(用使用者 token 查資料,絕不用 service role) |
 | `src/app/.well-known/oauth-protected-resource/route.ts` | 告訴用戶端該去哪裡授權 |
 | `src/app/oauth/consent/page.tsx`、`actions.ts` | 同意頁與允許/拒絕的 server action |
@@ -71,7 +83,7 @@ notify pgrst, 'reload config';
 
 用 OAuth token 直接打 Supabase:讀取成功;PATCH `profiles`、POST `mcp_grants`、呼叫 `fn_checkin` 都回 403 `oauth_client_read_only`;`PUT /auth/v1/user` 被 Supabase 拒絕(OAuth token 不能改密碼、email)。
 
-## 下一步:步驟 4(唯讀工具)
+## 步驟 4(唯讀工具):已完成程式,實測清單
 
 要做的工具:`get_today`、`get_note`、`list_note_dates`、`get_my_progress`、`get_my_reflections`、`search_reflections`。
 
@@ -83,9 +95,15 @@ notify pgrst, 'reload config';
 - 心得查詢走 `reflection_feed`,不回 `user_id`。
 - 完成後以 Claude Code 或手機 Claude 實測,並確認輸出沒有 `user_id`。
 
+實測時可以這樣問:「今天讀哪裡?」「12 月 14 日的筆記」「這個月有哪些筆記」「我連續簽到幾天?」「我上個月寫了什麼心得?」「大家對哥林多後書有什麼心得?」「幫我回顧這半年的信仰成長」;另外從選單點「考考我」。
+
+其他已討論、還沒做的 AI 點子:陪我靈修(prompt)、連回過去的筆記與心得、當天社群心得的觀點整理、小組查經帶領(prompt)。
+
 之後是步驟 5:`check_in`、`submit_reflection`、同意勾選寫入 `mcp_grants.scopes`、設定頁「已連結的 AI 應用」(含「可以這樣問」的範例)。
 
 ## 本機測試
+
+- AI 行為測試:`npx tsx --env-file=.env.local scripts/mcp-eval.mts <報告路徑>`。用 gpt-4o-mini 與 gemini-2.5-flash 模擬較弱的用戶端,檢查選工具、屬靈旅程的引用是否出自原文、考考我是否一次一題。只用假資料與公開筆記。改工具說明或 prompt 後要重跑。
 
 - `npm run dev`。如果 3000 被佔用會改用 3001。
 - 本機沒有 VAPID 金鑰時,`npm run build` 會在 `/api/notify` 失敗,這不是程式錯誤。驗證建置時可臨時設一組假的環境變數。
