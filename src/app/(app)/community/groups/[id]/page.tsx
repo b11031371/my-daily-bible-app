@@ -91,7 +91,7 @@ export default async function GroupDetailPage({ params, searchParams }: Props) {
   const stage = getTreeStage(treePoints)
   const fruitCount = getFruitCount(treePoints)
   const pct = Math.round(Math.min(treePoints / TREE_CONFIG.fullGrowthPoints, 1) * 100)
-  const nextFruitPoints = TREE_CONFIG.fruit.start + fruitCount * TREE_CONFIG.fruit.interval
+  const nextFruitPoints = TREE_CONFIG.fruit.start + (fruitCount + 1) * TREE_CONFIG.fruit.interval
 
   return (
     <div className="max-w-lg mx-auto px-4 pt-4 pb-8 space-y-4">
