@@ -12,6 +12,14 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        // 同意頁不可被嵌進別的網站（防止誘騙點擊「允許」）
+        source: '/oauth/consent',
+        headers: [
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
+        ],
+      },
+      {
         // public/ 底下的檔案 Next.js 預設是 max-age=0，等於瀏覽器每次要用都得回
         // 伺服器問一次「還是這張嗎」。PWA 從背景醒來時系統已經把解碼過的圖片丟掉，
         // 正好要重問——那一刻網路常常還沒接上，圖就空白了（且 <img> 不會自己重試）。

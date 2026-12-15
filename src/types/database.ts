@@ -61,6 +61,13 @@ export interface Database {
         }
         Relationships: []
       }
+      // AI 用戶端的授權紀錄（migration 031）
+      mcp_grants: {
+        Row: { user_id: string; client_id: string; scopes: string[]; created_at: string; updated_at: string }
+        Insert: { user_id: string; client_id: string; scopes?: string[] }
+        Update: { scopes?: string[]; updated_at?: string }
+        Relationships: []
+      }
       reflections: {
         Row: {
           id: string

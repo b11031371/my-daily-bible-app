@@ -27,7 +27,9 @@ export default function LoginPage() {
       setError(t('auth.login.error'))
       setLoading(false)
     } else {
-      router.push('/notes')
+      // ?next= 只接受站內路徑，避免被用來導去別的網站
+      const next = new URLSearchParams(window.location.search).get('next')
+      router.push(next && /^\/(?![\/\\])/.test(next) ? next : '/notes')
       router.refresh()
     }
   }
