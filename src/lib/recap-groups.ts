@@ -65,13 +65,8 @@ export async function buildRecapGroups(supabase: SB, userId: string, month: stri
       .in('user_id', memberIds)
       .gte('note_date', dateStart)
       .lt('note_date', dateEnd),
-    supabase
-      .from('reflections')
-      .select('user_id, points_earned')
-      .in('user_id', memberIds)
-      .gt('points_earned', 0)
-      .gte('note_date', dateStart)
-      .lt('note_date', dateEnd),
+    // 別人的心得讀不到原表，改用只回傳每人加總的函式
+    supabase.rpc('fn_reflection_points', { p_user_ids: memberIds, p_month: dateStart }),
     // earned_at 是 TIMESTAMPTZ，邊界要用帶 +08:00 的版本
     supabase
       .from('user_badges')

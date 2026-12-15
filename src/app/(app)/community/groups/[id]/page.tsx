@@ -73,7 +73,7 @@ export default async function GroupDetailPage({ params, searchParams }: Props) {
   const [{ data: allCheckins }, { data: allReflections }, { data: allBadges }] = activeMemberIds.length > 0
     ? await Promise.all([
         supabase.from('checkins').select('user_id, points_earned').in('user_id', activeMemberIds).gte('note_date', monthStart).lt('note_date', monthEnd),
-        sb.from('reflections').select('user_id, points_earned').in('user_id', activeMemberIds).gt('points_earned', 0).gte('note_date', monthStart).lt('note_date', monthEnd),
+        sb.rpc('fn_reflection_points', { p_user_ids: activeMemberIds, p_month: monthStart }),
         sb.from('user_badges').select('user_id, badges(points_bonus)').in('user_id', activeMemberIds).gte('earned_at', monthStart).lt('earned_at', monthEnd),
       ])
     : [{ data: [] }, { data: [] }, { data: [] }]

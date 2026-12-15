@@ -52,7 +52,7 @@ export default function CommunityTabs({
     const supabase = createClient()
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data } = await (supabase as any)
-      .from('reflections')
+      .from('reflection_feed')
       .select(REFLECTION_SELECT)
       .order('created_at', { ascending: false })
       .lt('created_at', lastItem.created_at)
@@ -95,7 +95,7 @@ export default function CommunityTabs({
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let query = (supabase as any)
-      .from('reflections')
+      .from('reflection_feed')
       .select(selectStr)
       .order('created_at', { ascending: false })
       .limit(50)
