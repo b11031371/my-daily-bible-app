@@ -52,7 +52,7 @@ export default async function NotesPage() {
       .eq('note_date', today)
       .order('checked_in_at', { ascending: false }),
     supabase
-      .from('reflections')
+      .from('reflection_feed')
       .select('*', { count: 'exact', head: true })
       .eq('note_date', today),
     supabase.from('badges').select('id').eq('is_active', true),

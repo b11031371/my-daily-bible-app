@@ -73,7 +73,7 @@ export default async function GroupDetailPage({ params, searchParams }: Props) {
   const [{ data: allCheckins }, { data: allReflections }, { data: allBadges }] = activeMemberIds.length > 0
     ? await Promise.all([
         supabase.from('checkins').select('user_id, points_earned').in('user_id', activeMemberIds).gte('note_date', monthStart).lt('note_date', monthEnd),
-        sb.from('reflections').select('user_id, points_earned').in('user_id', activeMemberIds).gt('points_earned', 0).gte('note_date', monthStart).lt('note_date', monthEnd),
+        sb.rpc('fn_reflection_points', { p_user_ids: activeMemberIds, p_month: monthStart }),
         sb.from('user_badges').select('user_id, badges(points_bonus)').in('user_id', activeMemberIds).gte('earned_at', monthStart).lt('earned_at', monthEnd),
       ])
     : [{ data: [] }, { data: [] }, { data: [] }]
@@ -91,7 +91,7 @@ export default async function GroupDetailPage({ params, searchParams }: Props) {
   const stage = getTreeStage(treePoints)
   const fruitCount = getFruitCount(treePoints)
   const pct = Math.round(Math.min(treePoints / TREE_CONFIG.fullGrowthPoints, 1) * 100)
-  const nextFruitPoints = TREE_CONFIG.fruit.start + fruitCount * TREE_CONFIG.fruit.interval
+  const nextFruitPoints = TREE_CONFIG.fruit.start + (fruitCount + 1) * TREE_CONFIG.fruit.interval
 
   return (
     <div className="max-w-lg mx-auto px-4 pt-4 pb-8 space-y-4">

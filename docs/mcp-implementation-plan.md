@@ -4,6 +4,16 @@
 > 建議放置路徑：`docs/mcp-implementation-plan.md`
 > 撰寫日期：2026-12-11（依據 `main` 分支 commit `9f3e454`）
 
+## 0. 實作修訂
+
+以下修訂優先於後面章節的內容。
+
+- **Migration 編號**:028 限制 `profiles` 可修改欄位;029 新增 `reflection_feed` view 與 `fn_reflection_points`(部署前執行);030 收緊讀取權限(部署後執行);MCP 設定改為 031。
+- **寫入限制要做在資料庫**:OAuth token 配公開的 anon key 可以直接呼叫 Supabase,繞過 `/api/mcp` 的 `mcp_grants` 檢查。031 要依 token 的 `client_id` 用 RLS 限制直接寫入,`fn_checkin`、`fn_submit_reflection` 內部也要檢查;帶 `client_id` 的 token 不可修改 `mcp_grants`。
+- **待實測**:這種 token 能否修改密碼或 email。
+- **心得查詢**:要登入才能讀,登入者看得到所有人的心得。`get_my_reflections` 與 `search_reflections` 都支援月份、書卷、關鍵字條件(「自己的心得」走前者)。
+- **回傳欄位**:只給回答需要的資訊(日期、經文範圍、內容、顯示名稱),不回傳 `user_id` 等內部欄位。適用於所有工具。
+
 ## 1. 目標
 
 讓 app 的每一位使用者，都能在 Claude、ChatGPT 等支援 MCP 的 AI 用戶端裡，用自己的帳號完成每天的讀經流程：

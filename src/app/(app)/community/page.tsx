@@ -24,7 +24,7 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
 
   const [{ data: reflections }, { data: allGroupsRaw }, { data: myMemberships }, { data: myProfile }, todayBibleRange] = await Promise.all([
     supabase
-      .from('reflections')
+      .from('reflection_feed')
       .select('*, profiles(display_name, avatar_seed), reflection_likes(user_id, profiles(avatar_seed)), reflection_comments(id, user_id, content, created_at, profiles(display_name, avatar_seed))')
       .order('created_at', { ascending: false })
       .limit(20),
@@ -59,7 +59,7 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
   const [{ data: allCheckins }, { data: allReflections }, { data: allBadges }] = allActiveMemberIds.length > 0
     ? await Promise.all([
         supabase.from('checkins').select('user_id, points_earned').in('user_id', allActiveMemberIds).gte('note_date', monthStart).lt('note_date', monthEnd),
-        sb.from('reflections').select('user_id, points_earned').in('user_id', allActiveMemberIds).gt('points_earned', 0).gte('note_date', monthStart).lt('note_date', monthEnd),
+        sb.rpc('fn_reflection_points', { p_user_ids: allActiveMemberIds, p_month: monthStart }),
         sb.from('user_badges').select('user_id, badges(points_bonus)').in('user_id', allActiveMemberIds).gte('earned_at', monthStart).lt('earned_at', monthEnd),
       ])
     : [{ data: [] }, { data: [] }, { data: [] }]

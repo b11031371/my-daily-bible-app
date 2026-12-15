@@ -19,7 +19,7 @@ export default async function AdminDashboard() {
     { count: noteMetaCount },
   ] = await Promise.all([
     supabase.from('checkins').select('*', { count: 'exact', head: true }).eq('note_date', today),
-    supabase.from('reflections').select('*', { count: 'exact', head: true }).eq('note_date', today),
+    supabase.from('reflection_feed').select('*', { count: 'exact', head: true }).eq('note_date', today),
     (supabase as any).from('app_settings').select('value').eq('key', 'approval_mode').single(),
     (supabase as any).from('app_settings').select('value').eq('key', 'quiz_ai_open').maybeSingle(),
     (supabase as any).from('app_settings').select('value').eq('key', 'quiz_open').maybeSingle(),

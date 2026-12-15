@@ -569,8 +569,28 @@ export interface Database {
         Relationships: []
       }
     }
-    Views: Record<string, never>
+    Views: {
+      // 社群用的心得清單（migration 029）。別人的匿名心得 user_id 是 null
+      reflection_feed: {
+        Row: {
+          id: string
+          user_id: string | null
+          note_date: string
+          content: string
+          is_anonymous: boolean
+          points_earned: number
+          bible_range: string | null
+          created_at: string
+          updated_at: string
+        }
+        Relationships: []
+      }
+    }
     Functions: {
+      fn_reflection_points: {
+        Args: { p_user_ids: string[]; p_month: string }
+        Returns: { user_id: string; points_earned: number }[]
+      }
       fn_checkin: {
         Args: { p_note_date: string }
         Returns: Json

@@ -5,7 +5,7 @@ import DeleteReflectionButton from './DeleteReflectionButton'
 export default async function AdminReflectionsPage() {
   const supabase = await createClient()
   const { data: reflections } = await supabase
-    .from('reflections')
+    .from('reflection_feed')
     .select('id, note_date, content, is_anonymous, created_at, profiles(display_name)')
     .order('created_at', { ascending: false })
     .limit(200)

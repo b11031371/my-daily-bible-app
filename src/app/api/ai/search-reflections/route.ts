@@ -104,7 +104,7 @@ async function executeSearchReflections(args: SearchArgs) {
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let query = (supabase as any)
-    .from('reflections')
+    .from('reflection_feed')
     .select(selectStr)
     .order('created_at', { ascending: false })
     .limit(limit)
