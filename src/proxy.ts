@@ -2,6 +2,17 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { DEFAULT_LOCALE, LOCALE_COOKIE, isLocale } from '@/lib/i18n'
 
+// AI 用戶端的 OAuth token 帶有 client_id；網頁版登入的沒有。
+// 這裡只用來「拒絕」，不需要驗簽章。
+function isOAuthToken(token?: string) {
+  try {
+    const payload = token!.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    return Boolean(JSON.parse(atob(payload)).client_id)
+  } catch {
+    return false
+  }
+}
+
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
 
@@ -22,10 +33,24 @@ export async function proxy(request: NextRequest) {
     }
   )
 
+  const { pathname } = request.nextUrl
+
+  // /api/mcp 自己驗 Bearer token，不走網頁的 cookie 登入
+  if (pathname === '/api/mcp') return supabaseResponse
+
+  // OAuth token 只能用在 MCP。若有人把它塞進 cookie 來呼叫網頁版功能，
+  // 那些用 service role 寫入的 API 會繞過資料庫限制，所以在這裡擋掉。
+  const { data: { session } } = await supabase.auth.getSession()
+  if (isOAuthToken(session?.access_token)) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
+
+  // 其他 API 由各自的 route 檢查登入
+  if (pathname.startsWith('/api/')) return supabaseResponse
+
   // Proxy makes access-control decisions, so verify the token with Supabase
   // instead of trusting user data decoded only from the local cookie.
   const { data: { user } } = await supabase.auth.getUser()
-  const { pathname } = request.nextUrl
 
   const isAuthPage = pathname.startsWith('/login') || pathname.startsWith('/register')
   const isAdminPage = pathname.startsWith('/admin')
@@ -36,7 +61,12 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith('/play')
 
   if (!user && !isPublicPage) {
-    return NextResponse.redirect(new URL('/login', request.url))
+    const loginUrl = new URL('/login', request.url)
+    // 授權流程：登入後要回到同意頁
+    if (pathname === '/oauth/consent') {
+      loginUrl.searchParams.set('next', pathname + request.nextUrl.search)
+    }
+    return NextResponse.redirect(loginUrl)
   }
 
   if (user && isAuthPage) {
@@ -81,5 +111,5 @@ export const config = {
   // opengraph-image.png 更是非排除不可：來抓分享卡片的是 LINE／Facebook 這類
   // 爬蟲，它們永遠是未登入狀態。被導去 /login 的話拿到的是 HTML 不是圖，卡片就
   // 沒有預覽圖了。
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|opengraph-image|icons/|badges/|api/).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|opengraph-image|icons/|badges/|\\.well-known/).*)'],
 }
