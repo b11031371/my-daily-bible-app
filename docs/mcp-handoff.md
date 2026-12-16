@@ -1,6 +1,6 @@
 # MCP 開發交接摘要
 
-更新日期:2026-12-15
+更新日期:2026-12-16
 用途:換新對話或換工具(例如 Claude Desktop)時,貼這份給 AI,就能接續做。
 詳細規劃見 `docs/mcp-implementation-plan.md`(開頭的「0. 實作修訂」是最新的修正,優先於後面的內容)。
 
@@ -20,16 +20,16 @@
 | 0、1 | 環境、最小 MCP server | 完成 |
 | 2 | 心得讀取權限(028、029、030) | 完成,已上線 |
 | 3 | OAuth 登入授權(031) | 完成,已上線,`whoami` 實測成功 |
-| 4 | 唯讀工具 | 程式完成(分支 `feature/mcp-readonly-tools`),**待正式站實測** |
-| 5 | 寫入工具、勾選同意、設定頁 | 未開始 |
+| 4 | 唯讀工具 | 完成,已上線 |
+| 5 | 寫入工具(032)、勾選同意、設定頁 | 程式完成(分支 `feature/mcp-write-tools`),**待執行 032 與正式站實測** |
 
-已合併的 PR:#16(步驟 2)、#17(步驟 3)。
+已合併的 PR:#16(步驟 2)、#17(步驟 3)、#19(步驟 4)。
 
 ## MCP server 現況
 
 - 網址:`https://my-daily-bible-app.vercel.app/api/mcp`(無狀態 Streamable HTTP)
 - 套件:`mcp-handler`、`@modelcontextprotocol/server`、`zod`
-- 工具:`whoami`、`get_today`、`get_note`、`list_note_dates`、`get_my_progress`、`get_my_reflections`、`search_reflections`(步驟 4,都唯讀,不回 user_id),以及 `get_my_journey`(我的屬靈旅程)。
+- 工具:`whoami`、`get_today`、`get_note`、`list_note_dates`、`get_my_progress`、`get_my_reflections`、`search_reflections`(步驟 4,都唯讀,不回 user_id),以及 `get_my_journey`(我的屬靈旅程)。步驟 5 加上寫入工具 `check_in`、`submit_reflection`。
 - Prompt:`quiz_me`(考考我)。Prompt 是用戶端選單上的劇本,回傳的文字會當成使用者的第一句話。
 - AI 相關功能的原則:分析由使用者那端的 AI 完成,伺服器只給資料和劇本,不呼叫 Gemini/OpenAI,不增加費用。
 - 每個工具都經過 `src/lib/mcp/guard.ts` 的 `runTool`:檢查登入、速率限制(每人每分鐘 30 次,記憶體計數,多台機器各算各的)、`mcp_enabled` 開關,並記一行 log(不記使用者身分)。
@@ -43,6 +43,9 @@
 | --- | --- |
 | `src/app/api/mcp/route.ts` | MCP server 入口、server instructions、`whoami` |
 | `src/lib/mcp/tools.ts` | 步驟 4 的唯讀工具 |
+| `src/lib/mcp/write-tools.ts` | 步驟 5 的寫入工具:`check_in`、`submit_reflection`(那天已有心得時要 `replace_existing: true` 才覆蓋) |
+| `src/lib/mcp/scopes.ts` | 寫入項目清單(`checkin`、`reflect`)與顯示文字,同意頁、設定頁、工具共用 |
+| `src/app/(app)/settings/ai-apps-actions.ts`、`src/components/settings/ConnectedAiApps.tsx` | 設定頁「已連結的 AI 應用」:逐項開關寫入權限、中斷連結 |
 | `src/lib/mcp/journey.ts` | `get_my_journey`:一段期間(最長 12 個月)的心得全文、每月讀經、徽章,描述裡寫好給 AI 的分析方式 |
 | `src/lib/mcp/prompts.ts` | `quiz_me`:把筆記放進劇本,AI 一題一題出題 |
 | `src/lib/mcp/catalog.ts` | 功能清單與「可以這樣問」例句。授權頁、`get_started` 工具、「使用說明」prompt 共用,**新增工具時要一起更新** |
@@ -55,7 +58,7 @@
 | `src/app/.well-known/oauth-protected-resource/route.ts` | 告訴用戶端該去哪裡授權 |
 | `src/app/oauth/consent/page.tsx`、`actions.ts` | 同意頁與允許/拒絕的 server action |
 | `src/proxy.ts` | 拒絕用 cookie 夾帶 OAuth token 的請求(`/api/mcp` 除外) |
-| `supabase/migrations/028`~`031` | 見下方 |
+| `supabase/migrations/028`~`032` | 見下方 |
 
 ## 資料庫(Supabase,SQL 由使用者手動執行)
 
@@ -63,6 +66,7 @@
 - `029`:`reflection_feed` view(別人的匿名心得 `user_id` 為 NULL)、`fn_reflection_points`。
 - `030`:心得、個人檔案、簽到、按讚、留言改為**登入才能讀**。
 - `031`:`mcp_grants` 表、`app_settings.mcp_enabled` 開關、`fn_guard_oauth_requests`。
+- `032`:`fn_guard_oauth_requests` 依 `mcp_grants.scopes` 放行 `fn_checkin`(checkin)與 `fn_submit_reflection`(reflect),其他寫入照舊擋下;新增 `fn_mcp_has_scope`。還原:重新執行 031 裡 `fn_guard_oauth_requests` 那段。
 
 還原 031:
 ```sql
@@ -72,7 +76,7 @@ notify pgrst, 'reload config';
 
 ## 關鍵設計決策(不要違反)
 
-1. **限制必須做在資料庫,不能只靠 `/api/mcp`。** OAuth token 其實是一般的 Supabase token(多一個 `client_id`),配公開的 anon key 就能直接打 Supabase API。所以用 PostgREST 的 `db_pre_request` 函式 `fn_guard_oauth_requests`:帶 `client_id` 的 token 目前只能 GET/HEAD(外加 `fn_reflection_points`),其餘回 `oauth_client_read_only`。步驟 5 要開放寫入時,在這個函式裡依 `mcp_grants.scopes` 放行。
+1. **限制必須做在資料庫,不能只靠 `/api/mcp`。** OAuth token 其實是一般的 Supabase token(多一個 `client_id`),配公開的 anon key 就能直接打 Supabase API。所以用 PostgREST 的 `db_pre_request` 函式 `fn_guard_oauth_requests`:帶 `client_id` 的 token 目前只能 GET/HEAD(外加 `fn_reflection_points`),其餘回 `oauth_client_read_only`。032 起依 `mcp_grants.scopes` 放行簽到與心得兩個函式。
 2. **工具查資料一律用使用者自己的 token**(`createUserClient`),讓 RLS 生效。不要在 MCP 路徑用 service role。
 3. **工具回傳不得包含 `user_id`**,也不要回傳不必要的欄位。匿名心得不可洩漏作者。
 4. **登入才能讀心得,但登入後可看所有人的。** MCP 要提供條件查詢:自己的心得、某卷書、月份、關鍵字。
@@ -83,23 +87,22 @@ notify pgrst, 'reload config';
 
 用 OAuth token 直接打 Supabase:讀取成功;PATCH `profiles`、POST `mcp_grants`、呼叫 `fn_checkin` 都回 403 `oauth_client_read_only`;`PUT /auth/v1/user` 被 Supabase 拒絕(OAuth token 不能改密碼、email)。
 
-## 步驟 4(唯讀工具):已完成程式,實測清單
+## 步驟 5(寫入工具):已完成程式,上線步驟
 
-要做的工具:`get_today`、`get_note`、`list_note_dates`、`get_my_progress`、`get_my_reflections`、`search_reflections`。
+- 同意頁:讀取是基本權限;「允許代我簽到」「允許代我發表或修改心得」兩個勾選,預設不勾,按「允許」時寫入 `mcp_grants.scopes`。之前連過又中斷的用戶端會預先勾上次的選擇。
+- 設定頁「已連結的 AI 應用」:用 `listGrants()` 列出連線,逐項開關(下一個請求就生效,不必重新連線),「中斷連結」呼叫 `revokeGrant()` 並刪掉 `mcp_grants` 列。沒有連線時顯示連接器網址。
+- 工具先查 `scopes` 回一句說明;真正把關在資料庫(032)。
+- `submit_reflection` 的描述要求 AI 先給使用者確認內容;那天已有心得時先回傳原內容,確認後才覆蓋。
 
-要求:
-- 每個工具寫清楚中文標題與說明(AI 靠說明決定何時呼叫);加上 server instructions,說明這是什麼服務。
-- 回傳內容附 `app_url` 連結回網站。
-- 加速率限制、基本記錄,並檢查 `mcp_enabled` 開關。
-- 重用 `fetchMarkdown`、`fetchAvailableDates`(`src/lib/github/api.ts`)與 `executeSearchReflections` 的查詢邏輯(必要時抽到 `src/lib/queries/`)。
-- 心得查詢走 `reflection_feed`,不回 `user_id`。
-- 完成後以 Claude Code 或手機 Claude 實測,並確認輸出沒有 `user_id`。
+上線順序:
+1. 在 Supabase 執行 `032_mcp_write_scopes.sql`(部署前,舊程式不受影響)。
+2. 合併、部署。
+3. 實測:未勾選時呼叫 `check_in` 會收到說明;到設定頁打開「簽到」後不必重連就能簽;簽到後點數、連續天數與網頁版一致;`submit_reflection` 會先給確認,已有心得時不會直接覆蓋;中斷連結後該用戶端要重新授權。
+4. 用 OAuth token 直接打 Supabase:沒勾時 `fn_checkin` 回 403 `oauth_scope_missing:checkin`;PATCH `reflections`、`profiles` 仍回 `oauth_client_read_only`。
 
-實測時可以這樣問:「今天讀哪裡?」「12 月 14 日的筆記」「這個月有哪些筆記」「我連續簽到幾天?」「我上個月寫了什麼心得?」「大家對哥林多後書有什麼心得?」「幫我回顧這半年的信仰成長」;另外從選單點「考考我」。
+已知限制:中斷連結後,已發出的 access token 仍可讀取約 1 小時(寫入立刻失效);`aud` 仍未綁定 MCP 網址。
 
-其他已討論、還沒做的 AI 點子:陪我靈修(prompt)、連回過去的筆記與心得、當天社群心得的觀點整理、小組查經帶領(prompt)。
-
-之後是步驟 5:`check_in`、`submit_reflection`、同意勾選寫入 `mcp_grants.scopes`、設定頁「已連結的 AI 應用」(含「可以這樣問」的範例)。
+其他已討論、還沒做的 AI 點子:陪我靈修(prompt)、連回過去的筆記與心得、當天社群心得的觀點整理、小組查經帶領(prompt)、按讚與留言(`interact`,要先加留言速率上限)。
 
 ## 本機測試
 

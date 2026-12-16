@@ -222,6 +222,15 @@ export const zh: Dictionary = {
     themeSlate: '石板',
     themeRandom: '隨機',
     darkMode: '深色模式',
+    // 已連結的 AI 應用（MCP）
+    aiApps: '已連結的 AI 應用',
+    aiAppsEmpty: '還沒有連結任何 AI 應用。在 Claude、ChatGPT 等 AI 新增自訂連接器，填入下面的網址，就能在 AI 裡查讀經、簽到。',
+    aiAppsUrl: '連接器網址',
+    aiAppsConnectedOn: '{date} 連結',
+    aiAppsReadAlways: '可以讀取你的讀經進度與心得、搜尋社群心得。',
+    aiAppsDisconnect: '中斷連結',
+    aiAppsDisconnectConfirm: '確定要中斷「{name}」的連結嗎？之後要再用，需要在 AI 裡重新連接。',
+    aiAppsFail: '更新失敗，請再試',
   },
   badge: {
     condStreak: '連續簽到 {count} 天',

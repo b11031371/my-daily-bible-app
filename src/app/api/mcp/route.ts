@@ -14,6 +14,7 @@ import { createMcpHandler, withMcpAuth } from 'mcp-handler'
 import { verifyToken } from '@/lib/mcp/auth'
 import { runTool, textResult } from '@/lib/mcp/guard'
 import { registerReadTools } from '@/lib/mcp/tools'
+import { registerWriteTools } from '@/lib/mcp/write-tools'
 import { registerJourneyTool } from '@/lib/mcp/journey'
 import { registerPrompts } from '@/lib/mcp/prompts'
 import { INSTRUCTIONS } from '@/lib/mcp/instructions'
@@ -47,6 +48,8 @@ const handler = createMcpHandler((server) => {
 
   // 其他唯讀工具（今日讀經、筆記、進度、心得）寫在 src/lib/mcp/tools.ts
   registerReadTools(server)
+  // 寫入工具（簽到、發表心得），使用者要另外勾選同意，寫在 src/lib/mcp/write-tools.ts
+  registerWriteTools(server)
   // 「我的屬靈旅程」：一次給 AI 一段期間的所有心得，讓它找主題與成長
   registerJourneyTool(server)
   // 選單上的劇本，例如「考考我」
@@ -55,7 +58,7 @@ const handler = createMcpHandler((server) => {
   registerHelp(server)
 }, {
   // 參數 B：AI 用戶端用這個名稱和版本辨識 server
-  serverInfo: { name: 'my-daily-bible-app', version: '0.3.0' },
+  serverInfo: { name: 'my-daily-bible-app', version: '0.4.0' },
   instructions: INSTRUCTIONS,
 })
 

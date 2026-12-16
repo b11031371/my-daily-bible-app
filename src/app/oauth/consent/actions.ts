@@ -2,6 +2,7 @@
 
 import { redirect } from 'next/navigation'
 import { createClient, getUser } from '@/lib/supabase/server'
+import { parseScopes } from '@/lib/mcp/scopes'
 
 export async function decide(formData: FormData) {
   const authorizationId = String(formData.get('authorization_id') ?? '')
@@ -15,12 +16,17 @@ export async function decide(formData: FormData) {
     // client_id 向 Supabase 查，不相信表單送來的值
     const { data } = await supabase.auth.oauth.getAuthorizationDetails(authorizationId)
     if (data && 'authorization_id' in data) {
-      // 已經有紀錄就保留原本的寫入權限
+      // 寫入權限以這次勾選的為準（預設都不勾）。之後可以在設定頁逐項開關
       const { error } = await supabase
         .from('mcp_grants')
         .upsert(
-          { user_id: user.id, client_id: data.client.id },
-          { onConflict: 'user_id,client_id', ignoreDuplicates: true },
+          {
+            user_id: user.id,
+            client_id: data.client.id,
+            scopes: parseScopes(formData.getAll('scope')),
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: 'user_id,client_id' },
         )
       if (error) redirect(failed)
     }
