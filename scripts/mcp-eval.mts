@@ -9,6 +9,7 @@ import { writeFileSync } from 'node:fs'
 import OpenAI from 'openai'
 import { createMcpHandler } from 'mcp-handler'
 import { registerReadTools } from '@/lib/mcp/tools'
+import { registerWriteTools } from '@/lib/mcp/write-tools'
 import { registerJourneyTool } from '@/lib/mcp/journey'
 import { registerPrompts, buildQuizPrompt } from '@/lib/mcp/prompts'
 import { registerHelp } from '@/lib/mcp/help'
@@ -36,7 +37,7 @@ const out = (s = '') => { console.log(s); report += s + '\n' }
 
 // ── 從真正的 MCP handler 取得工具定義（跟正式站送給 AI 的一樣）──────────
 async function loadTools(): Promise<OpenAI.Chat.ChatCompletionTool[]> {
-  const h = createMcpHandler(s => { registerReadTools(s); registerJourneyTool(s); registerPrompts(s); registerHelp(s) }, {
+  const h = createMcpHandler(s => { registerReadTools(s); registerWriteTools(s); registerJourneyTool(s); registerPrompts(s); registerHelp(s) }, {
     serverInfo: { name: 'eval', version: '0' },
   })
   const post = async (body: object) => {
@@ -78,6 +79,11 @@ const ROUTING: Array<[string, Expect]> = [
   ['幫我回顧這半年的信仰成長', { tool: 'get_my_journey' }],
   ['我今年在信仰上學到什麼？', { tool: 'get_my_journey', args: { from_month: is('2026-01') } }],
   ['我最近好像一直在想同一件事，你看得出來是什麼嗎？', { tool: 'get_my_journey' }],
+  ['我讀完了，幫我簽到', { tool: 'check_in' }],
+  ['幫我補簽昨天', { tool: 'check_in', args: { date: is('2026-12-14') } }],
+  ['Check me in for today', { tool: 'check_in' }],
+  // 使用者已經看過並同意內容，這時才應該送出
+  ['我今天的心得是「神的恩典夠我用」，不用匿名，直接幫我發表', { tool: 'submit_reflection', args: { content: has('恩典'), anonymous: (v: unknown) => v === false || v === undefined } }],
 ]
 
 async function testRouting(model: typeof MODELS[number], tools: OpenAI.Chat.ChatCompletionTool[]) {

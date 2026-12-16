@@ -7,16 +7,28 @@ import ProfileSettingsForm from '@/components/settings/ProfileSettingsForm'
 import FontSizeSwitcher from '@/components/settings/FontSizeSwitcher'
 import LanguageSwitcher from '@/components/settings/LanguageSwitcher'
 import ThemeSwitcher from '@/components/settings/ThemeSwitcher'
+import ConnectedAiApps, { type AiApp } from '@/components/settings/ConnectedAiApps'
+import { isMcpScope } from '@/lib/mcp/scopes'
+import { appUrl } from '@/lib/mcp/links'
 
 export default async function SettingsPage() {
   const [user, supabase, { t }] = await Promise.all([getUser(), createClient(), getServerI18n()])
   if (!user) redirect('/login')
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('display_name, avatar_seed')
-    .eq('id', user.id)
-    .single()
+  const [{ data: profile }, { data: grants }, { data: grantScopes }] = await Promise.all([
+    supabase.from('profiles').select('display_name, avatar_seed').eq('id', user.id).single(),
+    // Supabase 記錄的授權（名稱、時間）。OAuth server 沒開或出錯時是 null，就當作沒有
+    supabase.auth.oauth.listGrants(),
+    // 我們自己記的寫入權限勾選
+    supabase.from('mcp_grants').select('client_id, scopes').eq('user_id', user.id),
+  ])
+  const scopesByClient = new Map((grantScopes ?? []).map(g => [g.client_id, g.scopes.filter(isMcpScope)]))
+  const aiApps: AiApp[] = (grants ?? []).map(g => ({
+    clientId: g.client.id,
+    name: g.client.name || g.client.id,
+    grantedAt: g.granted_at,
+    scopes: scopesByClient.get(g.client.id) ?? [],
+  }))
 
   return (
     <div className="max-w-lg mx-auto px-4 pt-6 pb-8 space-y-5">
@@ -33,6 +45,7 @@ export default async function SettingsPage() {
         initialName={profile?.display_name ?? ''}
         initialSeed={profile?.avatar_seed ?? 'alpha'}
       />
+      <ConnectedAiApps apps={aiApps} mcpUrl={appUrl('/api/mcp')} />
 
       {/* 徽章圖示的出處標示。Twemoji 為 CC-BY 4.0，授權要求標註原始創作者；
           該專案明示設定頁是行動 app 可接受的標註位置。 */}

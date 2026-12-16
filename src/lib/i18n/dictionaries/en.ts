@@ -222,6 +222,15 @@ export const en = {
     themeSlate: 'Slate',
     themeRandom: 'Random',
     darkMode: 'Dark mode',
+    // Connected AI apps (MCP)
+    aiApps: 'Connected AI apps',
+    aiAppsEmpty: 'No AI apps connected yet. Add a custom connector in Claude, ChatGPT or another AI app with the URL below to read notes and check in from there.',
+    aiAppsUrl: 'Connector URL',
+    aiAppsConnectedOn: 'Connected {date}',
+    aiAppsReadAlways: 'Can read your reading progress and reflections, and search community reflections.',
+    aiAppsDisconnect: 'Disconnect',
+    aiAppsDisconnectConfirm: 'Disconnect "{name}"? To use it again you will need to reconnect from the AI app.',
+    aiAppsFail: 'Update failed, please try again',
   },
   badge: {
     condStreak: '{count}-day check-in streak',
