@@ -58,7 +58,7 @@ const handler = createMcpHandler((server) => {
   registerHelp(server)
 }, {
   // 參數 B：AI 用戶端用這個名稱和版本辨識 server
-  serverInfo: { name: 'my-daily-bible-app', version: '0.4.0' },
+  serverInfo: { name: 'my-daily-bible-app', version: '0.5.0' },
   instructions: INSTRUCTIONS,
 })
 

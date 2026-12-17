@@ -416,6 +416,7 @@ function ReflectionCard({
                       type="text"
                       value={commentInput}
                       onChange={e => setCommentInput(e.target.value)}
+                      maxLength={500}
                       onKeyDown={e => e.key === 'Enter' && !e.shiftKey && handleAddComment()}
                       placeholder={t('community.commentPlaceholder')}
                       className="flex-1 min-w-0 bg-gray-100 rounded-xl px-3 py-1.5 text-xs text-gray-900 placeholder-gray-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"

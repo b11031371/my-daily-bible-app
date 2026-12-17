@@ -40,6 +40,10 @@ export const MCP_CATALOG: CatalogItem[] = [
     examples: { zh: ['幫我把這段話整理成今天的心得，給我看過再發表'], en: ["Turn this into today's reflection and show me before posting"] },
   },
   {
+    title: { zh: '按讚與留言', en: 'Likes and comments' },
+    examples: { zh: ['幫小明今天那篇心得按讚', '在小恩那篇心得下留言「為你禱告」'], en: ["Like Amy's reflection from today", 'Comment "Praying for you" on Ben\'s reflection'] },
+  },
+  {
     title: { zh: '我的屬靈旅程', en: 'My faith journey' },
     examples: { zh: ['幫我回顧這半年的信仰成長', '我最近好像一直在想同一件事，你看得出來嗎？'], en: ['Look back on my faith over the last six months', 'What do I keep thinking about lately?'] },
   },
@@ -52,8 +56,8 @@ export const MCP_CATALOG: CatalogItem[] = [
 
 // 寫入要另外同意，先講清楚，免得使用者以為壞掉
 export const MCP_LIMITS: Record<CatalogLang, string> = {
-  zh: '簽到和發表心得要先允許（授權時勾選，或到 App「設定 → 已連結的 AI 應用」打開）。按讚、留言還是要到 App 裡操作。',
-  en: 'Checking in and posting reflections need your permission first (tick them when connecting, or turn them on in Settings → Connected AI apps). Likes and comments are still app-only.',
+  zh: '簽到、發表心得、按讚與留言要先允許（授權時勾選，或到 App「設定 → 已連結的 AI 應用」打開）。修改或刪除留言要到 App 裡操作。',
+  en: 'Checking in, posting reflections, likes and comments need your permission first (tick them when connecting, or turn them on in Settings → Connected AI apps). Edit or delete comments in the app.',
 }
 
 // 純文字版本，給 AI 工具與 prompt 用

@@ -230,7 +230,14 @@ export const zh: Dictionary = {
     aiAppsReadAlways: '可以讀取你的讀經進度與心得、搜尋社群心得。',
     aiAppsDisconnect: '中斷連結',
     aiAppsDisconnectConfirm: '確定要中斷「{name}」的連結嗎？之後要再用，需要在 AI 裡重新連接。',
+    aiAppsGuide: '怎麼在 Claude、ChatGPT 裡使用？',
     aiAppsFail: '更新失敗，請再試',
+  },
+  updates: {
+    title: '近期更新',
+    newBadge: '新功能',
+    latest: '最新',
+    close: '關閉',
   },
   badge: {
     condStreak: '連續簽到 {count} 天',

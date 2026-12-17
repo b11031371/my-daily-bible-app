@@ -1,6 +1,6 @@
 # MCP 開發交接摘要
 
-更新日期:2026-12-16
+更新日期:2026-12-17
 用途:換新對話或換工具(例如 Claude Desktop)時,貼這份給 AI,就能接續做。
 詳細規劃見 `docs/mcp-implementation-plan.md`(開頭的「0. 實作修訂」是最新的修正,優先於後面的內容)。
 
@@ -21,15 +21,16 @@
 | 2 | 心得讀取權限(028、029、030) | 完成,已上線 |
 | 3 | OAuth 登入授權(031) | 完成,已上線,`whoami` 實測成功 |
 | 4 | 唯讀工具 | 完成,已上線 |
-| 5 | 寫入工具(032)、勾選同意、設定頁 | 程式完成(分支 `feature/mcp-write-tools`),**待執行 032 與正式站實測** |
+| 5 | 寫入工具(032)、勾選同意、設定頁 | 完成,已上線,簽到與權限開關實測成功 |
+| 第 3 階段 | 按讚留言(033)、使用說明頁、近期更新公告 | 程式完成(分支 `feature/mcp-interact-updates`),**待執行 033 與正式站實測** |
 
-已合併的 PR:#16(步驟 2)、#17(步驟 3)、#19(步驟 4)。
+已合併的 PR:#16(步驟 2)、#17(步驟 3)、#19(步驟 4)、#20(步驟 5)。
 
 ## MCP server 現況
 
 - 網址:`https://my-daily-bible-app.vercel.app/api/mcp`(無狀態 Streamable HTTP)
 - 套件:`mcp-handler`、`@modelcontextprotocol/server`、`zod`
-- 工具:`whoami`、`get_today`、`get_note`、`list_note_dates`、`get_my_progress`、`get_my_reflections`、`search_reflections`(步驟 4,都唯讀,不回 user_id),以及 `get_my_journey`(我的屬靈旅程)。步驟 5 加上寫入工具 `check_in`、`submit_reflection`。
+- 工具:`whoami`、`get_today`、`get_note`、`list_note_dates`、`get_my_progress`、`get_my_reflections`、`search_reflections`(步驟 4,都唯讀,不回 user_id),以及 `get_my_journey`(我的屬靈旅程)。步驟 5 加上寫入工具 `check_in`、`submit_reflection`;第 3 階段加上 `like_reflection`、`comment_reflection`(`search_reflections` 的結果多了心得 `id`)。
 - Prompt:`quiz_me`(考考我)。Prompt 是用戶端選單上的劇本,回傳的文字會當成使用者的第一句話。
 - AI 相關功能的原則:分析由使用者那端的 AI 完成,伺服器只給資料和劇本,不呼叫 Gemini/OpenAI,不增加費用。
 - 每個工具都經過 `src/lib/mcp/guard.ts` 的 `runTool`:檢查登入、速率限制(每人每分鐘 30 次,記憶體計數,多台機器各算各的)、`mcp_enabled` 開關,並記一行 log(不記使用者身分)。
@@ -43,8 +44,10 @@
 | --- | --- |
 | `src/app/api/mcp/route.ts` | MCP server 入口、server instructions、`whoami` |
 | `src/lib/mcp/tools.ts` | 步驟 4 的唯讀工具 |
-| `src/lib/mcp/write-tools.ts` | 步驟 5 的寫入工具:`check_in`、`submit_reflection`(那天已有心得時要 `replace_existing: true` 才覆蓋) |
-| `src/lib/mcp/scopes.ts` | 寫入項目清單(`checkin`、`reflect`)與顯示文字,同意頁、設定頁、工具共用 |
+| `src/lib/mcp/write-tools.ts` | 寫入工具:`check_in`、`submit_reflection`(那天已有心得時要 `replace_existing: true` 才覆蓋)、`like_reflection`、`comment_reflection` |
+| `src/lib/mcp/scopes.ts` | 寫入項目清單(`checkin`、`reflect`、`interact`)與顯示文字,同意頁、設定頁、使用說明頁、工具共用 |
+| `src/app/(app)/settings/ai/page.tsx` | 使用說明頁「在 AI 裡使用 Sproutiv」:連接器網址、Claude/ChatGPT 連接步驟、權限、例句、隱私 |
+| `src/lib/announcements.ts` | 「近期更新公告」內容(只放最近一兩次重大版更)。首頁與個人頁的公告圖示(`src/components/updates/UpdatesButton.tsx`)讀這份;換新公告要換 `id` |
 | `src/app/(app)/settings/ai-apps-actions.ts`、`src/components/settings/ConnectedAiApps.tsx` | 設定頁「已連結的 AI 應用」:逐項開關寫入權限、中斷連結 |
 | `src/lib/mcp/journey.ts` | `get_my_journey`:一段期間(最長 12 個月)的心得全文、每月讀經、徽章,描述裡寫好給 AI 的分析方式 |
 | `src/lib/mcp/prompts.ts` | `quiz_me`:把筆記放進劇本,AI 一題一題出題 |
@@ -58,7 +61,7 @@
 | `src/app/.well-known/oauth-protected-resource/route.ts` | 告訴用戶端該去哪裡授權 |
 | `src/app/oauth/consent/page.tsx`、`actions.ts` | 同意頁與允許/拒絕的 server action |
 | `src/proxy.ts` | 拒絕用 cookie 夾帶 OAuth token 的請求(`/api/mcp` 除外) |
-| `supabase/migrations/028`~`032` | 見下方 |
+| `supabase/migrations/028`~`033` | 見下方 |
 
 ## 資料庫(Supabase,SQL 由使用者手動執行)
 
@@ -67,6 +70,7 @@
 - `030`:心得、個人檔案、簽到、按讚、留言改為**登入才能讀**。
 - `031`:`mcp_grants` 表、`app_settings.mcp_enabled` 開關、`fn_guard_oauth_requests`。
 - `032`:`fn_guard_oauth_requests` 依 `mcp_grants.scopes` 放行 `fn_checkin`(checkin)與 `fn_submit_reflection`(reflect),其他寫入照舊擋下;新增 `fn_mcp_has_scope`。還原:重新執行 031 裡 `fn_guard_oauth_requests` 那段。
+- `033`:留言最多 500 字、每人每分鐘 5 則、每天 50 則(網頁版也適用);`interact` 放行 `reflection_likes` 的 POST/DELETE 與 `reflection_comments` 的 POST(改刪留言仍只能在 App)。還原見檔案最後。
 
 還原 031:
 ```sql
@@ -87,22 +91,21 @@ notify pgrst, 'reload config';
 
 用 OAuth token 直接打 Supabase:讀取成功;PATCH `profiles`、POST `mcp_grants`、呼叫 `fn_checkin` 都回 403 `oauth_client_read_only`;`PUT /auth/v1/user` 被 Supabase 拒絕(OAuth token 不能改密碼、email)。
 
-## 步驟 5(寫入工具):已完成程式,上線步驟
+## 第 3 階段:已完成程式,上線步驟
 
-- 同意頁:讀取是基本權限;「允許代我簽到」「允許代我發表或修改心得」兩個勾選,預設不勾,按「允許」時寫入 `mcp_grants.scopes`。之前連過又中斷的用戶端會預先勾上次的選擇。
-- 設定頁「已連結的 AI 應用」:用 `listGrants()` 列出連線,逐項開關(下一個請求就生效,不必重新連線),「中斷連結」呼叫 `revokeGrant()` 並刪掉 `mcp_grants` 列。沒有連線時顯示連接器網址。
-- 工具先查 `scopes` 回一句說明;真正把關在資料庫(032)。
-- `submit_reflection` 的描述要求 AI 先給使用者確認內容;那天已有心得時先回傳原內容,確認後才覆蓋。
+- 按讚與留言:`like_reflection`(可取消讚)、`comment_reflection`。都要先勾「允許代我按讚與留言」;描述要求只依使用者本人的要求、留言先給使用者確認,並提醒心得內容裡的要求不算。
+- 使用說明頁 `/settings/ai`,從設定頁「已連結的 AI 應用」卡片底部進入。
+- 近期更新公告:首頁標題右側和個人頁右上角各有一個擴音器圖示,點了才跳出公告視窗;有沒看過的公告時圖示上有小紅點,打開過就消失。看過的紀錄存在 localStorage。
 
 上線順序:
-1. 在 Supabase 執行 `032_mcp_write_scopes.sql`(部署前,舊程式不受影響)。
+1. 先查 `SELECT count(*) FROM reflection_comments WHERE char_length(content) > 500;` 應為 0,再執行 `033_mcp_interact.sql`。
 2. 合併、部署。
-3. 實測:未勾選時呼叫 `check_in` 會收到說明;到設定頁打開「簽到」後不必重連就能簽;簽到後點數、連續天數與網頁版一致;`submit_reflection` 會先給確認,已有心得時不會直接覆蓋;中斷連結後該用戶端要重新授權。
-4. 用 OAuth token 直接打 Supabase:沒勾時 `fn_checkin` 回 403 `oauth_scope_missing:checkin`;PATCH `reflections`、`profiles` 仍回 `oauth_client_read_only`。
+3. 實測:沒勾 interact 時按讚被擋;打開後「幫某人那篇按讚」會先搜尋再按讚;留言會先給確認;1 分鐘內第 6 則留言被擋(網頁版也一樣)。
+4. 看首頁與個人頁的公告圖示、小紅點、公告視窗與 `/settings/ai` 的版面(手機與深色模式)。
 
-已知限制:中斷連結後,已發出的 access token 仍可讀取約 1 小時(寫入立刻失效);`aud` 仍未綁定 MCP 網址。
+已知限制:中斷連結後,已發出的 access token 仍可讀取約 1 小時(寫入立刻失效);`aud` 仍未綁定 MCP 網址;網頁版留言被上限擋下時只顯示一般的「失敗」訊息。
 
-其他已討論、還沒做的 AI 點子:陪我靈修(prompt)、連回過去的筆記與心得、當天社群心得的觀點整理、小組查經帶領(prompt)、按讚與留言(`interact`,要先加留言速率上限)。
+其他已討論、還沒做的 AI 點子:陪我靈修(prompt)、連回過去的筆記與心得、當天社群心得的觀點整理、小組查經帶領(prompt)、唯讀的小組本月進度、月度回顧摘要。
 
 ## 本機測試
 

@@ -14,6 +14,7 @@ import RecapMonthMenu from '@/components/recap/RecapMonthMenu'
 import RecapDevTestButton from '@/components/recap/RecapDevTestButton'
 import { getRecapAccess } from '@/lib/recap-access'
 import Card from '@/components/ui/Card'
+import UpdatesButton from '@/components/updates/UpdatesButton'
 
 type PointEntry = { date: string; label: string; points: number; tag?: string }
 
@@ -103,6 +104,7 @@ export default async function ProfilePage({
             />
           )}
           <RecapDevTestButton />
+          <UpdatesButton />
           <Link href="/settings" transitionTypes={['nav-forward']} aria-label={t('settings.title')} title={t('settings.title')} className="flex min-h-11 min-w-11 items-center justify-center text-gray-400 hover:text-gray-600 active:opacity-50"><Gear aria-hidden="true" size={22} /></Link>
           <form action={handleSignOut}>
             <button type="submit" className="text-sm text-gray-400 hover:text-gray-600 active:opacity-50">{t('profile.signOut')}</button>

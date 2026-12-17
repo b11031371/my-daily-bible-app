@@ -14,6 +14,7 @@ export interface ReflectionSearchArgs {
 }
 
 export interface ReflectionResult {
+  id: string           // 心得編號，按讚、留言時用
   date: string
   bible_range: string | null
   author: string
@@ -31,6 +32,7 @@ export function monthBounds(month: string): [string, string] {
 }
 
 type Row = {
+  id: string
   note_date: string
   content: string
   bible_range: string | null
@@ -49,8 +51,8 @@ export async function searchReflections(
   const hasUserName = !!args.user_name?.trim()
   // !inner = 一定要對得到作者；用名字查人時才需要
   const selectStr = hasUserName
-    ? 'note_date, content, bible_range, is_anonymous, created_at, profiles!inner(display_name)'
-    : 'note_date, content, bible_range, is_anonymous, created_at, profiles(display_name)'
+    ? 'id, note_date, content, bible_range, is_anonymous, created_at, profiles!inner(display_name)'
+    : 'id, note_date, content, bible_range, is_anonymous, created_at, profiles(display_name)'
 
   // reflection_feed 是 view，加上 profiles() 計算欄位，產生的型別認不得，所以用 any
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -77,6 +79,7 @@ export async function searchReflections(
   return {
     total: rows.length,
     results: rows.map(row => ({
+      id: row.id,
       date: row.note_date,
       bible_range: row.bible_range ?? null,
       author: row.is_anonymous ? '匿名' : (row.profiles?.display_name ?? '使用者'),

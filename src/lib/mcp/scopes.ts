@@ -1,11 +1,11 @@
 // AI 用戶端可以代使用者做的寫入項目。
 // 勾選結果存在 mcp_grants.scopes；真正把關的是資料庫的 fn_guard_oauth_requests（migration 032），
 // 這裡的檢查只是為了先回一句看得懂的說明。
-// 新增項目時：032 的 guard、同意頁、設定頁、工具都要一起改。
+// 新增項目時：資料庫的 fn_guard_oauth_requests（最新在 033）、同意頁的圖示、工具都要一起改。
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
 
-export const MCP_SCOPES = ['checkin', 'reflect'] as const
+export const MCP_SCOPES = ['checkin', 'reflect', 'interact'] as const
 export type McpScope = (typeof MCP_SCOPES)[number]
 
 export function isMcpScope(value: unknown): value is McpScope {
@@ -21,6 +21,10 @@ export const SCOPE_LABELS: Record<McpScope, Record<'zh' | 'en', { label: string;
   reflect: {
     zh: { label: '允許代我發表或修改心得', hint: '心得會公開到社群。AI 送出前會先給你確認內容。' },
     en: { label: 'Allow posting or editing reflections for me', hint: 'Reflections are shared with the community. The AI shows you the text first.' },
+  },
+  interact: {
+    zh: { label: '允許代我按讚與留言', hint: '留言會用你的名字公開。AI 送出前會先給你確認內容。' },
+    en: { label: 'Allow liking and commenting for me', hint: 'Comments are public under your name. The AI shows you the text first.' },
   },
 }
 

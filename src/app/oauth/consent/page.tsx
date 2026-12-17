@@ -1,7 +1,7 @@
 // 授權同意頁：AI 用戶端要連接帳號時，Supabase 會把使用者導到這裡。
 import { redirect } from 'next/navigation'
 import {
-  BookOpenText, ChatCircleDots, CheckCircle, Globe, LinkSimple, PencilSimpleLine, ShieldCheck, UserCircle, WarningCircle,
+  BookOpenText, ChatCircleDots, CheckCircle, Globe, Heart, LinkSimple, PencilSimpleLine, ShieldCheck, UserCircle, WarningCircle,
 } from '@phosphor-icons/react/dist/ssr'
 import { createClient, getUser } from '@/lib/supabase/server'
 import { getServerI18n } from '@/lib/i18n/server'
@@ -48,7 +48,7 @@ const TEXT = {
   },
 }
 
-const SCOPE_ICONS: Record<McpScope, typeof CheckCircle> = { checkin: CheckCircle, reflect: PencilSimpleLine }
+const SCOPE_ICONS: Record<McpScope, typeof CheckCircle> = { checkin: CheckCircle, reflect: PencilSimpleLine, interact: Heart }
 
 // 跳轉網址只顯示網域最醒目：使用者靠它判斷對方是不是真的 Claude、ChatGPT
 function hostOf(uri: string): string {

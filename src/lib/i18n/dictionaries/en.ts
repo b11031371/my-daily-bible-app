@@ -230,7 +230,14 @@ export const en = {
     aiAppsReadAlways: 'Can read your reading progress and reflections, and search community reflections.',
     aiAppsDisconnect: 'Disconnect',
     aiAppsDisconnectConfirm: 'Disconnect "{name}"? To use it again you will need to reconnect from the AI app.',
+    aiAppsGuide: 'How to use it in Claude or ChatGPT',
     aiAppsFail: 'Update failed, please try again',
+  },
+  updates: {
+    title: "What's new",
+    newBadge: 'New',
+    latest: 'Latest',
+    close: 'Close',
   },
   badge: {
     condStreak: '{count}-day check-in streak',

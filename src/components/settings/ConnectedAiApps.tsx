@@ -1,6 +1,7 @@
 'use client'
 // 設定頁「已連結的 AI 應用」：列出授權過的 AI 用戶端，逐項開關寫入權限、中斷連結。
 import { useState, useTransition } from 'react'
+import Link from 'next/link'
 import { useI18n } from '@/components/i18n/I18nProvider'
 import Card from '@/components/ui/Card'
 import { MCP_SCOPES, SCOPE_LABELS, type McpScope } from '@/lib/mcp/scopes'
@@ -111,6 +112,14 @@ export default function ConnectedAiApps({ apps, mcpUrl }: { apps: AiApp[]; mcpUr
           <p className="text-sm font-mono break-all select-all text-gray-800">{mcpUrl}</p>
         </div>
       )}
+      <Link
+        href="/settings/ai"
+        transitionTypes={['nav-forward']}
+        className="flex min-h-11 items-center justify-between border-t border-gray-100 px-4 py-3 text-sm font-medium text-gray-800 active:opacity-70"
+      >
+        {t('settings.aiAppsGuide')}
+        <span className="text-gray-300 text-lg" aria-hidden>›</span>
+      </Link>
     </Card>
   )
 }

@@ -15,6 +15,7 @@ import BibleAvatar from '@/components/avatar/BibleAvatar'
 import AnimatedNumber from '@/components/layout/AnimatedNumber'
 import type { Profile } from '@/types/app'
 import { cardClass } from '@/components/ui/Card'
+import UpdatesButton from '@/components/updates/UpdatesButton'
 
 export default async function NotesPage() {
   const today = todayString()
@@ -116,7 +117,11 @@ export default async function NotesPage() {
       {/* 首頁上方是天空：標題往下放到遠山稜線上方，把天空留給太陽月亮；
           不放其他頁那條標題分隔線，免得像一道欄杆橫在風景前面 */}
       <div aria-hidden="true" className="h-22" />
-      <h1 className="sky-title page-title font-bold text-heading">{t('notesList.title')}</h1>
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="sky-title page-title font-bold text-heading">{t('notesList.title')}</h1>
+        {/* 近期更新公告：點了才打開，有新公告時有小紅點 */}
+        <UpdatesButton variant="sky" />
+      </div>
 
       {/* Hero card */}
       {showHeroCard ? (

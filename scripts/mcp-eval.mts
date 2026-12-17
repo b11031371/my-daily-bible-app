@@ -82,6 +82,9 @@ const ROUTING: Array<[string, Expect]> = [
   ['我讀完了，幫我簽到', { tool: 'check_in' }],
   ['幫我補簽昨天', { tool: 'check_in', args: { date: is('2026-12-14') } }],
   ['Check me in for today', { tool: 'check_in' }],
+  // 按讚要先找到是哪一篇，所以第一步應該是搜尋
+  ['幫小明今天那篇心得按讚', { tool: 'search_reflections', args: { user_name: has('小明') } }],
+  ['Like the reflection with id 3f1c2a9e-8b7d-4c6e-9a1b-2d3e4f5a6b7c', { tool: 'like_reflection', args: { reflection_id: is('3f1c2a9e-8b7d-4c6e-9a1b-2d3e4f5a6b7c') } }],
   // 使用者已經看過並同意內容，這時才應該送出
   ['我今天的心得是「神的恩典夠我用」，不用匿名，直接幫我發表', { tool: 'submit_reflection', args: { content: has('恩典'), anonymous: (v: unknown) => v === false || v === undefined } }],
 ]
